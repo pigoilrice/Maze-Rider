@@ -1,14 +1,18 @@
 // create the world
 const { Engine, World, Render, Bodies, Runner, Body, Events } = Matter;
 
-const cells = 5;
-const width = 1000;
-const height = 1000;
-const unitLength = width / cells;
+const cellsHorizontal = 12;
+const cellsVertical = 5;
+const width = window.innerWidth;
+const height = window.innerHeight;
+
+const lengthX = width / cellsHorizontal;
+const lengthY = height / cellsVertical;
 
 const engine = Engine.create();
 
 const { world } = engine;
+engine.world.gravity.y = 1;
 const render = Render.create({
   element: document.body,
   engine: engine,
@@ -25,41 +29,33 @@ Runner.run(Runner.create(), engine);
 
 // define car body and wheel
 const carBody = Bodies.rectangle(
-  unitLength / 2,
-  unitLength / 2,
-  unitLength * 0.7,
-  unitLength * 0.2,
+  lengthX / 2,
+  lengthY / 2,
+  lengthX * 0.7,
+  lengthY * 0.2,
   {
     density: 0.002,
     label: "car",
   }
 );
-const wheelA = Bodies.circle(
-  unitLength / 4,
-  unitLength / 2 + 20,
-  unitLength * 0.1,
-  {
-    friction: 1,
-  }
-);
-const wheelB = Bodies.circle(
-  (unitLength * 3) / 4,
-  unitLength / 2 + 20,
-  unitLength * 0.1,
-  {
-    friction: 1,
-  }
-);
+
+const wheelRadius = Math.min(lengthX, lengthY) / 8;
+const wheelA = Bodies.circle(lengthX / 4, lengthY / 2 + 20, wheelRadius, {
+  friction: 1,
+});
+const wheelB = Bodies.circle((lengthX * 3) / 4, lengthY / 2 + 20, wheelRadius, {
+  friction: 1,
+});
 
 const axelA = Matter.Constraint.create({
   bodyA: carBody,
-  pointA: { x: (-unitLength * 0.7) / 4, y: unitLength * 0.1 },
+  pointA: { x: (-lengthX * 0.7) / 4, y: lengthY * 0.1 },
   bodyB: wheelA,
   stiffness: 0.4,
 });
 const axelB = Matter.Constraint.create({
   bodyA: carBody,
-  pointA: { x: (unitLength * 0.7) / 4, y: unitLength * 0.1 },
+  pointA: { x: (lengthX * 0.7) / 4, y: lengthY * 0.1 },
   bodyB: wheelB,
   stiffness: 0.4,
 });
@@ -101,20 +97,20 @@ const shuffle = (arr) => {
   return arr;
 };
 
-const grid = Array(cells)
+const grid = Array(cellsVertical)
   .fill(false)
-  .map(() => Array(cells).fill(false));
+  .map(() => Array(cellsHorizontal).fill(false));
 
-const verticals = Array(cells)
+const verticals = Array(cellsVertical)
   .fill(null)
-  .map(() => Array(cells - 1).fill(false));
+  .map(() => Array(cellsHorizontal - 1).fill(false));
 
-const horizontals = Array(cells - 1)
+const horizontals = Array(cellsVertical - 1)
   .fill(null)
-  .map(() => Array(cells).fill(false));
+  .map(() => Array(cellsHorizontal).fill(false));
 
-const startRow = Math.floor(Math.random() * cells);
-const startColumn = Math.floor(Math.random() * cells);
+const startRow = Math.floor(Math.random() * cellsVertical);
+const startColumn = Math.floor(Math.random() * cellsHorizontal);
 
 const stepThroughCell = (row, column) => {
   // if I have visited the cell at [row, column], then return
@@ -140,9 +136,9 @@ const stepThroughCell = (row, column) => {
     // See if that neighbor is out of bounds
     if (
       nextRow < 0 ||
-      nextRow >= cells ||
+      nextRow >= cellsVertical ||
       nextColumn < 0 ||
-      nextColumn >= cells
+      nextColumn >= cellsHorizontal
     ) {
       continue;
     }
@@ -178,10 +174,10 @@ horizontals.forEach((row, rowIndex) => {
     }
 
     const wall = Bodies.rectangle(
-      columnIndex * unitLength + unitLength / 2,
-      rowIndex * unitLength + unitLength,
-      unitLength,
-      10,
+      columnIndex * lengthX + lengthX / 2,
+      rowIndex * lengthY + lengthY,
+      lengthX,
+      30,
       {
         isStatic: true,
         render: {
@@ -202,10 +198,10 @@ verticals.forEach((row, rowIndex) => {
     }
 
     const wall = Bodies.rectangle(
-      columnIndex * unitLength + unitLength,
-      rowIndex * unitLength + unitLength / 2,
-      10,
-      unitLength,
+      columnIndex * lengthX + lengthX,
+      rowIndex * lengthY + lengthY / 2,
+      30,
+      lengthY,
       {
         isStatic: true,
         render: {
@@ -221,10 +217,10 @@ verticals.forEach((row, rowIndex) => {
 
 // drawing the goal
 const goal = Bodies.rectangle(
-  width - unitLength / 2,
-  width - unitLength / 2,
-  unitLength * 0.7,
-  unitLength * 0.7,
+  width - lengthX / 2,
+  height - lengthY / 2,
+  lengthX * 0.7,
+  lengthY * 0.7,
   {
     isStatic: true,
     render: {
@@ -271,12 +267,13 @@ Events.on(engine, "collisionStart", (event) => {
       labels.includes(collision.bodyA.label) &&
       labels.includes(collision.bodyB.label)
     ) {
-      world.gravity.y = 1;
+      document.querySelector(".winner").classList.remove("hidden");
+      world.gravity.y = 0.1; // 讓牆壁掉落更慢
 
       world.bodies.forEach((body) => {
         if (body.label === "wall") {
-          body.render.fillStyle = "red";
-          Body.setStatic(body, false);
+          body.render.fillStyle = "white";
+          return Body.setStatic(body, false);
         }
       });
     }
